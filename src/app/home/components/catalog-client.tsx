@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { type ProductDef } from '@/features/product/domain/product.schema';
 import { type LandingCategory } from '@/features/device/actions/public-device.actions';
 
-import { useCatalogFilters } from './catalog/use-catalog-filters';
+import { useCatalogFilters, DEFAULT_CATEGORY } from './catalog/use-catalog-filters';
 import { CatalogSidebar } from './catalog/catalog-sidebar';
 import { CatalogControls } from './catalog/catalog-controls';
 import { CatalogGrid } from './catalog/catalog-grid';
@@ -76,7 +76,7 @@ export function CatalogClient({ products, categories, showPrices }: CatalogClien
               onOpenFilters={() => setIsSidebarOpen(true)}
               selectedCategory={selectedCategory}
               categories={visibleCategories}
-              onClearCategory={() => handleCategoryChange(null)}
+              onClearCategory={() => handleCategoryChange(DEFAULT_CATEGORY)}
               minPrice={minPrice}
               onMinPriceChange={setMinPrice}
               maxPrice={maxPrice}

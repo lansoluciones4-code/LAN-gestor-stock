@@ -3,7 +3,7 @@
 import { SearchBar } from '@/components/ui/search-bar';
 import { Filter, Tag, X } from 'lucide-react';
 import { type LandingCategory } from '@/features/device/actions/public-device.actions';
-import { type CatalogSortBy, ALL_PRODUCTS_ID } from './use-catalog-filters';
+import { type CatalogSortBy, ALL_PRODUCTS_ID, DEFAULT_CATEGORY } from './use-catalog-filters';
 import { CatalogSortDropdown } from './catalog-sort-dropdown';
 import { TEST_IDS } from '@/constants/test-ids';
 
@@ -104,7 +104,8 @@ export function CatalogControls({ search, onSearchChange, onOpenFilters, selecte
         </div>
       </div>
 
-      {selectedCategory && (
+      {/* Sin chip en la categoría inicial ("Todos los productos") ni en HOME: no hay nada que quitar. La X vuelve a la inicial. */}
+      {selectedCategory && selectedCategory !== DEFAULT_CATEGORY && (
         <div className='flex lg:hidden items-center gap-2 px-3 py-1.5 w-fit bg-zinc-50 dark:bg-zinc-500/10 border border-zinc-100 dark:border-zinc-500/20 rounded-full text-xs font-medium text-zinc-600 dark:text-zinc-400'>
           <Tag className='w-3.5 h-3.5' />
           {selectedCategoryName?.toUpperCase()}

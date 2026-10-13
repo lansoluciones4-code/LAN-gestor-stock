@@ -14,18 +14,23 @@ export type CatalogSortBy = 'default' | 'price_asc' | 'price_desc' | 'most_viewe
 /**
  * Valor sentinela de `selectedCategory` para "TODOS LOS PRODUCTOS" — a diferencia de HOME
  * (`null`, solo destacados) o de una categoría puntual, muestra el catálogo completo sin
- * restricción, funcionando como buscador general sobre todo lo publicado.
+ * restricción, funcionando como buscador general sobre todo lo publicado. Es la categoría con
+ * la que arranca el sitio, y en orden "Relevancia" lista primero los destacados.
  */
 export const ALL_PRODUCTS_ID = '__todos__';
 
+/** Categoría con la que se recibe al visitante (y a la que vuelven "Quitar filtros" / la X del chip). */
+export const DEFAULT_CATEGORY = ALL_PRODUCTS_ID;
+
 /** Recuerda en qué categoría/página estaba el usuario dentro de la misma pestaña, para que
  * volver desde la ficha de producto (o con el botón atrás del navegador) no lo mande siempre
- * a HOME página 1. Solo categoría+página, no el resto de los filtros — es lo que se pidió. */
-const CATALOG_FILTERS_STORAGE_KEY = 'catalog-filters-v1';
+ * a la categoría inicial página 1. Solo categoría+página, no el resto de los filtros — es lo que se pidió.
+ * v2: desde que la categoría inicial pasó de HOME a "Todos los productos" (un `null` guardado ahora significa HOME elegido a mano). */
+const CATALOG_FILTERS_STORAGE_KEY = 'catalog-filters-v2';
 
 export function useCatalogFilters({ products, itemsPerPage }: UseCatalogFiltersProps) {
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(DEFAULT_CATEGORY);
   const [minPrice, setMinPrice] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<string>('');
   const [sortBy, setSortBy] = useState<CatalogSortBy>('default');
@@ -46,7 +51,8 @@ export function useCatalogFilters({ products, itemsPerPage }: UseCatalogFiltersP
       const saved = sessionStorage.getItem(CATALOG_FILTERS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { category?: string | null; page?: number };
-        if (parsed.category !== undefined && parsed.category !== null) {
+        // `null` también se restaura: es HOME elegido a mano, distinto de la categoría inicial.
+        if (parsed.category !== undefined && parsed.category !== DEFAULT_CATEGORY) {
           resetPageSkipsRef.current = 2;
           setSelectedCategory(parsed.category);
         }
@@ -101,16 +107,24 @@ export function useCatalogFilters({ products, itemsPerPage }: UseCatalogFiltersP
     if (sortBy === 'price_asc') return [...filteredProducts].sort((a, b) => a.salePrice - b.salePrice);
     if (sortBy === 'price_desc') return [...filteredProducts].sort((a, b) => b.salePrice - a.salePrice);
     if (sortBy === 'most_viewed') return [...filteredProducts].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0));
-    // Orden "Relevancia" en HOME: respeta el curado del admin — el último producto marcado
-    // como destacado aparece primero. En "Todos los productos" y en una categoría normal, en stock primero.
-    if (selectedCategory === null) {
-      return [...filteredProducts].sort((a, b) => new Date(b.featuredAt ?? 0).getTime() - new Date(a.featuredAt ?? 0).getTime());
-    }
-    return [...filteredProducts].sort((a, b) => {
+    // Orden "Relevancia":
+    // - HOME: respeta el curado del admin — el último producto marcado como destacado aparece primero.
+    // - "Todos los productos": primero los destacados (en ese mismo orden de HOME), después el resto con stock primero.
+    // - Una categoría normal: en stock primero.
+    const byFeaturedAt = (a: ProductDef, b: ProductDef) => new Date(b.featuredAt ?? 0).getTime() - new Date(a.featuredAt ?? 0).getTime();
+    const inStockFirst = (a: ProductDef, b: ProductDef) => {
       if (a.stock > 0 && b.stock <= 0) return -1;
       if (a.stock <= 0 && b.stock > 0) return 1;
       return 0;
-    });
+    };
+    if (selectedCategory === null) return [...filteredProducts].sort(byFeaturedAt);
+    if (selectedCategory === ALL_PRODUCTS_ID) {
+      return [...filteredProducts].sort((a, b) => {
+        if (!!a.featuredAt !== !!b.featuredAt) return a.featuredAt ? -1 : 1;
+        return a.featuredAt ? byFeaturedAt(a, b) : inStockFirst(a, b);
+      });
+    }
+    return [...filteredProducts].sort(inStockFirst);
   }, [filteredProducts, sortBy, selectedCategory]);
 
   const totalPages = Math.ceil(sortedProducts.length / itemsPerPage);
@@ -118,7 +132,7 @@ export function useCatalogFilters({ products, itemsPerPage }: UseCatalogFiltersP
 
   const clearFilters = () => {
     setSearch('');
-    setSelectedCategory(null);
+    setSelectedCategory(DEFAULT_CATEGORY);
     setMinPrice('');
     setMaxPrice('');
     setSortBy('default');
@@ -141,6 +155,6 @@ export function useCatalogFilters({ products, itemsPerPage }: UseCatalogFiltersP
     paginatedProducts,
     totalResults: sortedProducts.length,
     clearFilters,
-    isFiltered: !!(search || selectedCategory || minPrice || maxPrice),
+    isFiltered: !!(search || selectedCategory !== DEFAULT_CATEGORY || minPrice || maxPrice),
   };
 }
