@@ -8,7 +8,7 @@ import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Combobox } from '@/components/ui/combobox';
 import { TwoOptionToggle } from '@/components/ui/two-option-toggle';
-import { blockInvalidPriceKey } from '@/lib/utils';
+import { dotAsCommaPriceKey } from '@/lib/utils';
 import { expenseCreateSchema, type ExpenseInput, type ExpenseUpdateInput } from '@/features/expense/domain/expense.schema';
 import type { ExpenseRow } from '@/features/expense/domain/expense-dashboard.types';
 import type { ProviderDef } from '@/features/provider/domain/provider.schema';
@@ -60,16 +60,15 @@ export function ExpenseFormModal({ isOpen, onClose, onSubmit, editingItem, serve
       reset({
         section: editingItem.section,
         providerId: editingItem.providerId,
-        pointOfSale: editingItem.pointOfSale,
         receiptNumber: editingItem.receiptNumber,
-        amount: editingItem.amount as any,
+        // Con coma decimal, igual que como se tipea (el punto se convierte en coma al escribir).
+        amount: String(editingItem.amount).replace('.', ',') as any,
         date: toDateInputValue(editingItem.date),
       });
     } else {
       reset({
         section: 'tech',
         providerId: '',
-        pointOfSale: '',
         receiptNumber: '',
         amount: '' as any,
         date: todayStr(),
@@ -112,26 +111,14 @@ export function ExpenseFormModal({ isOpen, onClose, onSubmit, editingItem, serve
 
         <div>
           <label className='block text-sm font-medium mb-1.5 text-zinc-700 dark:text-zinc-300'>Número de boleta</label>
-          <div className='flex items-center gap-2'>
-            <input
-              type='text'
-              inputMode='numeric'
-              maxLength={20}
-              placeholder='Ej: 1'
-              {...register('pointOfSale')}
-              className='flex-1 min-w-0 px-3 py-2 text-center border rounded-lg bg-zinc-50 dark:bg-zinc-950 border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-zinc-500'
-            />
-            <span className='text-zinc-400 font-bold'>-</span>
-            <input
-              type='text'
-              inputMode='numeric'
-              maxLength={20}
-              placeholder='Ej: 1234'
-              {...register('receiptNumber')}
-              className='flex-1 min-w-0 px-3 py-2 text-center border rounded-lg bg-zinc-50 dark:bg-zinc-950 border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-zinc-500'
-            />
-          </div>
-          {(errors.pointOfSale || errors.receiptNumber) && <p className='text-zinc-500 text-xs mt-1'>{errors.pointOfSale?.message || errors.receiptNumber?.message}</p>}
+          <input
+            type='text'
+            maxLength={50}
+            placeholder='Ej: 0001-12345678'
+            {...register('receiptNumber')}
+            className='w-full px-4 py-2 border rounded-lg bg-zinc-50 dark:bg-zinc-950 border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-zinc-500'
+          />
+          {errors.receiptNumber && <p className='text-zinc-500 text-xs mt-1'>{errors.receiptNumber.message}</p>}
         </div>
 
         <div>
@@ -142,7 +129,7 @@ export function ExpenseFormModal({ isOpen, onClose, onSubmit, editingItem, serve
               type='text'
               inputMode='decimal'
               {...register('amount')}
-              onKeyDown={blockInvalidPriceKey}
+              onKeyDown={dotAsCommaPriceKey}
               className='w-full pl-9 pr-4 py-2 border rounded-lg bg-zinc-50 dark:bg-zinc-950 border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-zinc-500'
             />
           </div>

@@ -114,3 +114,24 @@ export function blockInvalidPriceKey(e: React.KeyboardEvent<HTMLInputElement>): 
     e.preventDefault();
   }
 }
+
+/**
+ * Igual que `blockInvalidPriceKey`, pero el punto (ej. el del teclado numérico) escribe una coma en
+ * vez de bloquearse, para cargar centavos rápido. Se inserta con `setRangeText` + un evento 'input'
+ * para que React / react-hook-form registren el cambio como si se hubiera tipeado.
+ */
+export function dotAsCommaPriceKey(e: React.KeyboardEvent<HTMLInputElement>): void {
+  const { key, code, currentTarget, ctrlKey, metaKey } = e;
+
+  if ((key === '.' || code === 'NumpadDecimal') && !ctrlKey && !metaKey) {
+    e.preventDefault();
+    const { value, selectionStart, selectionEnd } = currentTarget;
+    // Only one comma allowed
+    if (value.includes(',')) return;
+    currentTarget.setRangeText(',', selectionStart ?? value.length, selectionEnd ?? value.length, 'end');
+    currentTarget.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+
+  blockInvalidPriceKey(e);
+}

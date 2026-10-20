@@ -27,7 +27,6 @@ export class ExpenseRepository {
       .values({
         section: input.section,
         providerId: input.providerId,
-        pointOfSale: input.pointOfSale,
         receiptNumber: input.receiptNumber,
         amount: input.amount.toFixed(2),
         // Mismo criterio de zona horaria que argDateRangeBounds: la fecha de la boleta es un día
@@ -45,7 +44,6 @@ export class ExpenseRepository {
       .set({
         section: input.section,
         providerId: input.providerId,
-        pointOfSale: input.pointOfSale,
         receiptNumber: input.receiptNumber,
         amount: input.amount.toFixed(2),
         date: argDateRangeBounds(input.date, input.date).start,

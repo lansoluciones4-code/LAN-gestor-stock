@@ -18,7 +18,6 @@ function toRow(e: any): ExpenseRow {
     section: e.section,
     providerId: e.providerId,
     providerName: e.provider?.name || 'Proveedor eliminado',
-    pointOfSale: e.pointOfSale,
     receiptNumber: e.receiptNumber,
     amount: Number(e.amount),
     date: e.date,
@@ -77,7 +76,7 @@ export async function createExpenseAction(input: ExpenseInput): Promise<ActionRe
         'CREAR',
         'GASTO',
         created.id,
-        { section: created.section, boleta: `${created.pointOfSale}-${created.receiptNumber}`, amount: created.amount },
+        { section: created.section, boleta: created.receiptNumber, amount: created.amount },
         tx
       );
       const withRelations = await expenseRepository.getExpenseById(created.id, tx);
@@ -101,7 +100,7 @@ export async function updateExpenseAction(id: string, input: ExpenseUpdateInput)
         'ACTUALIZAR',
         'GASTO',
         id,
-        { section: updated.section, boleta: `${updated.pointOfSale}-${updated.receiptNumber}`, amount: updated.amount },
+        { section: updated.section, boleta: updated.receiptNumber, amount: updated.amount },
         tx
       );
       const withRelations = await expenseRepository.getExpenseById(id, tx);
@@ -124,7 +123,7 @@ export async function deleteExpenseAction(id: string): Promise<ActionResult> {
         'ELIMINAR',
         'GASTO',
         id,
-        { boleta: existing ? `${existing.pointOfSale}-${existing.receiptNumber}` : 'Desconocida', amount: existing?.amount },
+        { boleta: existing ? existing.receiptNumber : 'Desconocida', amount: existing?.amount },
         tx
       );
       return { success: true, message: MESSAGES.SUCCESS.DELETED('Boleta') };

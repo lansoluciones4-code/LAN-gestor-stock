@@ -12,16 +12,12 @@ export type ExpenseSection = z.infer<typeof expenseSectionEnum>;
 export const expenseCreateSchema = createInsertSchema(expenses, {
   section: expenseSectionEnum,
   providerId: z.string().uuid('Seleccioná un proveedor'),
-  pointOfSale: z
-    .string()
-    .trim()
-    .regex(/^\d+$/, 'Solo números')
-    .max(20, 'Máximo 20 dígitos'),
+  // Texto libre tal cual lo tipea el admin (ej. "0001-12345678") — sin formato automático.
   receiptNumber: z
     .string()
     .trim()
-    .regex(/^\d+$/, 'Solo números')
-    .max(20, 'Máximo 20 dígitos'),
+    .min(1, 'Ingresá el número de boleta')
+    .max(50, 'Máximo 50 caracteres'),
   amount: toNumber().pipe(
     z
       .number()
@@ -29,7 +25,7 @@ export const expenseCreateSchema = createInsertSchema(expenses, {
       .refine((v) => isValidDecimal(v, 2), 'Máximo 2 decimales')
   ),
   date: z.string().min(1, 'Seleccioná una fecha'),
-}).pick({ section: true, providerId: true, pointOfSale: true, receiptNumber: true, amount: true, date: true });
+}).pick({ section: true, providerId: true, receiptNumber: true, amount: true, date: true });
 
 export type ExpenseInput = z.infer<typeof expenseCreateSchema>;
 

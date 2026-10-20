@@ -11,7 +11,6 @@ export interface ExpenseRow {
   section: ExpenseSection;
   providerId: string;
   providerName: string;
-  pointOfSale: string;
   receiptNumber: string;
   amount: number;
   date: string | Date;

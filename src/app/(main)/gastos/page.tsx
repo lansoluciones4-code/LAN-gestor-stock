@@ -15,19 +15,29 @@ import { GlobalMessage } from '@/components/ui/alert';
 import { invalidateAllCaches } from '@/stores';
 import { TEST_IDS } from '@/constants/test-ids';
 
-function todayStr(): string {
-  const d = new Date();
+function toDateStr(d: Date): string {
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}`;
 }
 
+/** A diferencia del dashboard (vista diaria), Gastos arranca mostrando el mes completo en curso. */
+function monthStartStr(): string {
+  const d = new Date();
+  return toDateStr(new Date(d.getFullYear(), d.getMonth(), 1));
+}
+
+function monthEndStr(): string {
+  const d = new Date();
+  return toDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+}
+
 export default function GastosPage() {
   const [isPending, startTransition] = useTransition();
   const [isSaving, startSaveTransition] = useTransition();
-  const [startDate, setStartDate] = useState(todayStr);
-  const [endDate, setEndDate] = useState(todayStr);
+  const [startDate, setStartDate] = useState(monthStartStr);
+  const [endDate, setEndDate] = useState(monthEndStr);
   const { data, setData } = useExpenseStore();
 
   const [providers, setProviders] = useState<ProviderDef[]>([]);
@@ -105,7 +115,7 @@ export default function GastosPage() {
   };
 
   const renderTable = (title: string, icon: ReactNode, rows: ExpenseRow[]) => (
-    <div className='lg:col-span-6 h-[480px] bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden flex flex-col'>
+    <div className='lg:col-span-6 h-[480px] lg:h-auto bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden flex flex-col'>
       <div className='p-6 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-between shrink-0'>
         <h3 className='font-black flex items-center gap-2 text-zinc-900 dark:text-zinc-100'>
           {icon} {title}
@@ -130,9 +140,9 @@ export default function GastosPage() {
                 className='hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors'
               >
                 <td className='px-6 py-4 font-bold text-zinc-900 dark:text-zinc-100'>
-                  {row.pointOfSale}-{row.receiptNumber}
+                  {row.receiptNumber}
                 </td>
-                <td className='px-4 py-4 text-right font-black text-zinc-600 text-[16px]'>${row.amount.toLocaleString('es-AR')}</td>
+                <td className='px-4 py-4 text-right font-black text-zinc-900 dark:text-white text-[16px]'>${row.amount.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 <td className='px-4 py-4'>{new Date(row.date).toLocaleDateString('es-AR', { timeZone: 'UTC' })}</td>
                 <td
                   className='px-6 py-4 max-w-[140px] truncate'
@@ -262,7 +272,8 @@ export default function GastosPage() {
         {data && data.kpisByProvider.length === 0 && <div className='col-span-full text-center text-zinc-400 font-bold uppercase text-[10px] py-6'>No hay gastos cargados en el periodo</div>}
       </div>
 
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-8'>
+      {/* En desktop las tablas ocupan todo el alto que queda debajo de los KPIs (mín. 480px). */}
+      <div className='grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-1 lg:flex-1 lg:min-h-[480px] gap-8'>
         {renderTable('Boletas Tech', <Receipt className='w-5 h-5 text-zinc-500' />, data?.techExpenses ?? [])}
         {renderTable('Boletas Librería', <Receipt className='w-5 h-5 text-zinc-500' />, data?.libreriaExpenses ?? [])}
       </div>
@@ -282,7 +293,7 @@ export default function GastosPage() {
         onClose={() => setItemToDelete(null)}
         onConfirm={handleDelete}
         title='Eliminar Boleta'
-        description={itemToDelete ? `¿Eliminar la boleta ${itemToDelete.pointOfSale}-${itemToDelete.receiptNumber} de ${itemToDelete.providerName}? Esta acción no se puede deshacer.` : ''}
+        description={itemToDelete ? `¿Eliminar la boleta ${itemToDelete.receiptNumber} de ${itemToDelete.providerName}? Esta acción no se puede deshacer.` : ''}
         isPending={isSaving}
       />
     </div>

@@ -67,9 +67,9 @@ export const providers = pgTable('providers', {
 /**
  * Boleta de gasto (compra) a un proveedor — tab "Gastos", admin-only. `section` reusa
  * `businessSectionEnum` restringido a 'tech'/'libreria' a nivel Zod (mismo gotcha que
- * `devices.section`: 'impresiones' no aplica acá). El número de boleta se guarda partido en 2
- * columnas string (punto de venta + número) para no perder ceros a la izquierda — el formato varía
- * según el proveedor, así que la longitud es libre (no se fuerza un formato fijo tipo AFIP).
+ * `devices.section`: 'impresiones' no aplica acá). El número de boleta es un único texto libre tal
+ * cual lo tipea el admin (ej. "0001-12345678") — el formato varía según el proveedor, así que no se
+ * parte ni se fuerza un formato fijo tipo AFIP.
  */
 export const expenses = pgTable(
   'expenses',
@@ -81,8 +81,7 @@ export const expenses = pgTable(
     providerId: uuid('provider_id')
       .notNull()
       .references(() => providers.id),
-    pointOfSale: varchar('point_of_sale', { length: 20 }).notNull(),
-    receiptNumber: varchar('receipt_number', { length: 20 }).notNull(),
+    receiptNumber: varchar('receipt_number', { length: 50 }).notNull(),
     amount: numeric('amount', { precision: 10, scale: 2 }).notNull(),
     date: timestamp('date').notNull(),
     version: integer('version').default(1).notNull(),
@@ -93,7 +92,7 @@ export const expenses = pgTable(
     index('expenses_provider_id_idx').on(table.providerId),
     // Evita cargar la misma boleta dos veces por error; dos proveedores distintos sí pueden
     // compartir el mismo número de boleta.
-    unique('expenses_provider_receipt_unique').on(table.providerId, table.pointOfSale, table.receiptNumber),
+    unique('expenses_provider_receipt_unique').on(table.providerId, table.receiptNumber),
   ]
 );
 
