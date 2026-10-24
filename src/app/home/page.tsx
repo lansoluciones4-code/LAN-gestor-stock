@@ -5,7 +5,7 @@ import { fetchPublicShowPrices } from '@/features/settings/actions/public-settin
 import { CatalogClient } from './components/catalog-client';
 import { SiteFooter } from './components/site-footer';
 
-export const revalidate = 30;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'LAN Soluciones Tecnológicas - Catálogo',
