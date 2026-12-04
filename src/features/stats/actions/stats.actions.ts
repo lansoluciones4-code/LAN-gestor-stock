@@ -5,6 +5,20 @@ import { db } from '@/lib/db';
 import { sales, products, productLosses, productReturns } from '@/lib/db/schema';
 import { gte, lte, and } from 'drizzle-orm';
 import { argDateRangeBounds } from '@/lib/utils';
+import { formatPrintItemLabel } from '@/lib/print-kinds';
+
+export type SectionSaleItem = {
+  productLabel: string;
+  vendorUsername: string;
+  amount: number;
+  createdAt: Date;
+};
+
+export type TopSellerItem = {
+  username: string;
+  total: number;
+  count: number;
+};
 
 export async function fetchDashboardStats(startDate?: string, endDate?: string) {
   try {
@@ -65,8 +79,9 @@ export async function fetchDashboardStats(startDate?: string, endDate?: string) 
       let ciberRevenue = 0;
       let tramitesRevenue = 0;
       let servicioTecnicoRevenue = 0;
-      const sellerMap: Record<string, { username: string; total: number; count: number }> = {};
-      const techSales: { productLabel: string; vendorUsername: string; amount: number; createdAt: Date }[] = [];
+      const sellerMap: Record<string, TopSellerItem> = {};
+      const techSales: SectionSaleItem[] = [];
+      const libreriaSales: SectionSaleItem[] = [];
 
       salesWithItems.forEach((s: any) => {
         totalRevenue += Number(s.total);
@@ -77,17 +92,19 @@ export async function fetchDashboardStats(startDate?: string, endDate?: string) 
           totalCostOfGoodsSold += unitCost * item.quantity;
 
           const subtotal = Number(item.subtotal || 0);
-          if (item.product?.device?.section === 'libreria') {
+          const device = item.product?.device;
+          const saleEntry: SectionSaleItem = {
+            productLabel: [device?.category, device?.brand, device?.name].filter(Boolean).join(' · ') || 'Producto',
+            vendorUsername: s.vendor?.username || 'Sistema',
+            amount: subtotal,
+            createdAt: s.createdAt,
+          };
+          if (device?.section === 'libreria') {
             libreriaRevenue += subtotal;
+            libreriaSales.push(saleEntry);
           } else {
             techRevenue += subtotal;
-            const device = item.product?.device;
-            techSales.push({
-              productLabel: [device?.category, device?.brand, device?.name].filter(Boolean).join(' · ') || 'Producto',
-              vendorUsername: s.vendor?.username || 'Sistema',
-              amount: subtotal,
-              createdAt: s.createdAt,
-            });
+            techSales.push(saleEntry);
           }
         });
 
@@ -96,8 +113,15 @@ export async function fetchDashboardStats(startDate?: string, endDate?: string) 
           const subtotal = Number(p.subtotal || 0);
           if (p.kind === 'fotocopia' || p.kind === 'impresion') impresionesRevenue += subtotal;
           else if (p.kind === 'ciber') ciberRevenue += subtotal;
-          else if (p.kind === 'anillado_plastificado') libreriaRevenue += subtotal;
-          else if (p.kind === 'tramite') tramitesRevenue += subtotal;
+          else if (p.kind === 'anillado_plastificado') {
+            libreriaRevenue += subtotal;
+            libreriaSales.push({
+              productLabel: formatPrintItemLabel(p),
+              vendorUsername: s.vendor?.username || 'Sistema',
+              amount: subtotal,
+              createdAt: s.createdAt,
+            });
+          } else if (p.kind === 'tramite') tramitesRevenue += subtotal;
         });
 
         (s.serviceItems as any[]).forEach((sv) => {
@@ -149,6 +173,7 @@ export async function fetchDashboardStats(startDate?: string, endDate?: string) 
         .sort((a, b) => b.total - a.total)
         .slice(0, 5);
       techSales.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      libreriaSales.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
       return {
         totalEquipos,
@@ -161,6 +186,7 @@ export async function fetchDashboardStats(startDate?: string, endDate?: string) 
         totalReturnValue,
         topSellers,
         techSales,
+        libreriaSales,
         salesCount: salesWithItems.length,
         cashRevenue,
         transferRevenue,

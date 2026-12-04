@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useTransition, useEffect } from 'react';
-import { TrendingUp, Users, Activity, ArrowUpRight, Briefcase, UploadCloud, Cpu, BookOpen, Printer, Wrench, Monitor, FileText } from 'lucide-react';
+import { TrendingUp, Activity, ArrowUpRight, Briefcase, UploadCloud, Cpu, BookOpen, Printer, Wrench, Monitor, FileText, RefreshCcw } from 'lucide-react';
 import { fetchDashboardStats } from '@/features/stats/actions/stats.actions';
+import { SectionSalesCard } from '@/features/stats/ui/section-sales-card';
+import { TopSellersCard } from '@/features/stats/ui/top-sellers-card';
 import { CountersGrid } from '@/features/counter/ui/counters-grid';
 import { publicarStock, getLastSyncInfo, type LastSyncInfo } from '@/features/sync/actions/publish-stock.actions';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { invalidateAllCaches } from '@/stores';
 import { useStatsStore } from '@/features/stats/store/stats.store';
-import { RefreshCcw } from 'lucide-react';
 import { getPaymentTypeMeta, type PaymentType } from '@/lib/payment-types';
 
 const PAYMENT_REVENUE_KEY: Record<string, string> = {
@@ -230,112 +231,21 @@ export default function DashboardPage() {
       </div>
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-8'>
-        {/* Top Sellers Table */}
-        <div className='lg:col-span-6 h-[480px] bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden flex flex-col'>
-          <div className='p-6 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-between shrink-0'>
-            <h3 className='font-black flex items-center gap-2 text-zinc-900 dark:text-zinc-100'>
-              <Users className='w-5 h-5 text-zinc-500' /> Vendedores con Mayor Rendimiento
-            </h3>
-            <span className='text-xs font-bold text-zinc-400 uppercase tracking-widest'>Últimos Datos</span>
-          </div>
-          <div className='p-0 overflow-x-auto overflow-y-auto flex-1 custom-scrollbar'>
-            <table className='w-full text-[17px] text-left text-zinc-600 dark:text-zinc-400'>
-              <thead className='sticky top-0 z-10 text-sm uppercase bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shadow-sm'>
-                <tr className='text-left text-sm font-black text-zinc-400 uppercase tracking-widest border-b border-zinc-200 dark:border-zinc-800'>
-                  <th className='px-6 py-4 w-[45%]'>Perfil Vendedor</th>
-                  <th className='px-4 py-4 w-[20%] text-center'>Ventas</th>
-                  <th className='px-4 py-4 w-[35%] text-center'>Importe Generado</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-zinc-100 dark:divide-zinc-800'>
-                {stats?.topSellers.map((seller: any, idx: number) => (
-                  <tr
-                    key={idx}
-                    className='hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors'
-                  >
-                    <td className='px-6 py-5 flex items-center gap-3'>
-                      <div className='w-9 h-9 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-500/20 flex items-center justify-center text-zinc-600 font-bold'>{seller.username[0].toUpperCase()}</div>
-                      <div className='min-w-0'>
-                        <p
-                          className='font-bold text-zinc-900 dark:text-zinc-100 truncate max-w-[140px]'
-                          title={seller.username}
-                        >
-                          {seller.username}
-                        </p>
-                        <p className='text-xs font-bold text-zinc-400 uppercase tracking-tighter truncate max-w-[140px]'>Responsable de Ventas</p>
-                      </div>
-                    </td>
-                    <td className='px-4 py-5 text-center font-black text-[17px] text-zinc-700 dark:text-zinc-300'>{seller.count}</td>
-                    <td className='px-4 py-5 text-center font-black text-zinc-600 text-[16px]'>${seller.total.toLocaleString('es-AR')}</td>
-                  </tr>
-                ))}
-                {(!stats?.topSellers || stats.topSellers.length === 0) && (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className='px-8 py-10 text-center text-zinc-400 font-bold uppercase text-[10px]'
-                    >
-                      No hay transacciones en el periodo
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <SectionSalesCard
+          title='Ventas Librería'
+          icon={BookOpen}
+          sales={stats?.libreriaSales ?? []}
+          emptyMessage='No hay ventas de Librería en el periodo'
+        />
 
-        {/* Tech Sales Table */}
-        <div className='lg:col-span-6 h-[480px] bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden flex flex-col'>
-          <div className='p-6 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-between shrink-0'>
-            <h3 className='font-black flex items-center gap-2 text-zinc-900 dark:text-zinc-100'>
-              <Cpu className='w-5 h-5 text-zinc-500' /> Ventas Tech
-            </h3>
-            <span className='text-xs font-bold text-zinc-400 uppercase tracking-widest'>Últimos Datos</span>
-          </div>
-          <div className='p-0 overflow-x-auto overflow-y-auto flex-1 custom-scrollbar'>
-            <table className='w-full text-[15px] text-left text-zinc-600 dark:text-zinc-400'>
-              <thead className='sticky top-0 z-10 text-sm uppercase bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shadow-sm'>
-                <tr className='text-left text-sm font-black text-zinc-400 uppercase tracking-widest border-b border-zinc-200 dark:border-zinc-800'>
-                  <th className='px-6 py-4'>Producto</th>
-                  <th className='px-6 py-4'>Vendedor</th>
-                  <th className='px-6 py-4 text-right'>Monto</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-zinc-100 dark:divide-zinc-800'>
-                {stats?.techSales.map((sale: any, idx: number) => (
-                  <tr
-                    key={idx}
-                    className='hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors'
-                  >
-                    <td
-                      className='px-6 py-4 font-bold text-zinc-900 dark:text-zinc-100 max-w-[200px] truncate'
-                      title={sale.productLabel}
-                    >
-                      {sale.productLabel}
-                    </td>
-                    <td
-                      className='px-6 py-4 max-w-[120px] truncate'
-                      title={sale.vendorUsername}
-                    >
-                      {sale.vendorUsername}
-                    </td>
-                    <td className='px-6 py-4 text-right font-black text-zinc-600 text-[16px]'>${sale.amount.toLocaleString('es-AR')}</td>
-                  </tr>
-                ))}
-                {(!stats?.techSales || stats.techSales.length === 0) && (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className='px-8 py-10 text-center text-zinc-400 font-bold uppercase text-[10px]'
-                    >
-                      No hay ventas de Tech en el periodo
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <SectionSalesCard
+          title='Ventas Tech'
+          icon={Cpu}
+          sales={stats?.techSales ?? []}
+          emptyMessage='No hay ventas de Tech en el periodo'
+        />
+
+        <TopSellersCard sellers={stats?.topSellers ?? []} />
 
         {/* Anotadores: recordatorios simples de título + cantidad, gestión completa admin-only */}
         <div className='lg:col-span-12 px-2 pb-6'>

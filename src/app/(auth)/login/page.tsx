@@ -1,17 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { loginSchema, LoginInput } from '@/features/auth/domain/auth.schema';
 import { loginAction } from '@/features/auth/actions/auth.actions';
 import { useAuthStore } from '@/features/auth/store/auth.store';
+import { touchAdminActivity } from '@/features/auth/ui/admin-idle-logout';
 
 export default function LoginPage() {
   const router = useRouter();
   const loginState = useAuthStore((state) => state.loginState);
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [inactivityNotice, setInactivityNotice] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reason') === 'inactivity') {
+      setInactivityNotice(true);
+    }
+  }, []);
 
   const {
     register,
@@ -26,6 +35,9 @@ export default function LoginPage() {
     const result = await loginAction(data);
 
     if (result.success && result.user) {
+      if (result.user.role === 'admin') {
+        touchAdminActivity();
+      }
       loginState(result.user);
       router.push('/');
     } else {
@@ -52,6 +64,12 @@ export default function LoginPage() {
         className='space-y-5'
         noValidate
       >
+        {inactivityNotice && (
+          <div className='p-3 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 font-semibold text-sm rounded-lg text-center border border-amber-200 dark:border-amber-900/40'>
+            Tu sesión se cerró automáticamente tras 10 minutos de inactividad.
+          </div>
+        )}
+
         {globalError && <div className='p-3 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 font-semibold text-sm rounded-lg text-center border border-red-200 dark:border-red-900/40'>{globalError}</div>}
 
         <div>

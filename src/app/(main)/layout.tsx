@@ -9,6 +9,7 @@ import { LayoutDashboard, Package, Users, Briefcase, MonitorSmartphone, ShieldAl
 
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { logoutAction } from '@/features/auth/actions/auth.actions';
+import { AdminIdleLogout, clearAdminActivity } from '@/features/auth/ui/admin-idle-logout';
 
 const navigation = [
   { name: 'Estadísticas', href: '/', icon: LayoutDashboard, roles: ['admin'] },
@@ -51,6 +52,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
   }, [mounted, user, pathname, router]);
 
   const handleLogout = async () => {
+    clearAdminActivity();
     await logoutAction();
     logoutState();
     window.location.href = '/login';
@@ -119,6 +121,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className='h-screen flex overflow-hidden bg-zinc-50 dark:bg-zinc-950 transition-colors'>
+      <AdminIdleLogout />
       {/* Mobile Sidebar */}
       <AnimatePresence>
         {isMobileMenuOpen && (
